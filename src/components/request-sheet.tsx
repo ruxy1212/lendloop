@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { DayPicker, type DateRange } from "react-day-picker";
-import { differenceInCalendarDays, format, parseISO } from "date-fns";
+import {
+  differenceInCalendarDays,
+  format,
+  parseISO,
+  startOfToday,
+} from "date-fns";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
@@ -27,12 +32,11 @@ export function RequestSheet({ tool, open, onOpenChange }: RequestSheetProps) {
   const request = useMutation(api.loans.request);
   const [range, setRange] = useState<DateRange | undefined>();
   const [busy, setBusy] = useState(false);
-  const today =
-    typeof window === "undefined"
-      ? undefined
-      : parseISO(new Date().toISOString().slice(0, 10));
+  // Match DayPicker's local calendar day so midnight offsets do not shift selectable dates.
+  // Backend validation remains authoritative via todayUTC().
+  const today = startOfToday();
   const disabled = [
-    ...(today ? [{ before: today }] : []),
+    { before: today },
     ...(booked ?? []).map((b) => ({
       from: parseISO(b.from),
       to: parseISO(b.to),
