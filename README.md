@@ -48,7 +48,6 @@ CLERK_SECRET_KEY=sk_test_...
 
 # Convex Deployment
 NEXT_PUBLIC_CONVEX_URL=https://<your-deployment>.convex.cloud
-NEXT_PUBLIC_CONVEX_SITE_URL=https://<your-deployment>.convex.site
 ```
 
 Set server environment variables in your **Convex Deployment** (via Convex Dashboard &rarr; Settings &rarr; Environment Variables, or via CLI):
@@ -89,20 +88,22 @@ Import the 3 JSON workflows located in [`n8n/workflows/`](./n8n/workflows/):
 1. **`lendloop-loan-events.json`** (Workflow A):
    - Handles loan requested, approved, declined, and returned notifications.
    - Verifies HMAC signatures using `LENDLOOP_WEBHOOK_SECRET` (supports self-hosted container `$env` as well as n8n Cloud `$vars`).
-   - Automatically reports failures to Workflow C (`lendloop-error-handler`).
 2. **`lendloop-overdue-reminders.json`** (Workflow B):
    - Daily cron (09:00 UTC) querying `/automation/overdue` and reporting results to `/automation/reminder-result`.
    - Set Header Auth credential with `Authorization: Bearer <AUTOMATION_API_KEY>`.
    - Configured with `CONVEX_SITE_URL` (supports `$env` and `$vars`).
-   - Connected to Workflow C (`lendloop-error-handler`) on execution failure.
 3. **`lendloop-error-handler.json`** (Workflow C):
-   - Global error trigger alerting admins on failed automation nodes.
+   - Global error trigger alerting ops on failed automation nodes.
 
-Verify that exported workflow JSON files contain zero sensitive keys:
+**Post-import checklist:**
+1. Create/select the **Mailpit SMTP** credential in Workflows A, B, and C.
+2. Create/select the **Convex Automation Key** Header Auth credential (`Authorization: Bearer <AUTOMATION_API_KEY>`) in Workflow B.
+3. In Workflow A and Workflow B, open **Workflow Settings &rarr; Error Workflow** and select **LendLoop · Error handler** (n8n assigns new workflow IDs on import, so this link cannot be hardcoded in the exported JSON).
+4. Verify that exported workflow JSON files contain zero sensitive keys:
 ```bash
 grep -rniE "bearer |secret|password|api[_-]?key" n8n/workflows/
 ```
-*(Should return zero embedded secrets).*
+*(Should only match the variable name reference `LENDLOOP_WEBHOOK_SECRET`, with zero embedded secret values).*
 
 Activate all three workflows.
 
@@ -115,7 +116,7 @@ Activate all three workflows.
    pnpm dev
    ```
 2. Open [http://localhost:3000](http://localhost:3000) and sign in via Clerk.
-3. Once signed in, promote your account to **Admin**:
+3. Once signed in, promote your account to **Admin** (`users:setRole` is an `internalMutation`, callable only from the CLI/dashboard):
    ```bash
    pnpm dlx convex run users:setRole '{\"email\":\"your-email@example.com\",\"role\":\"admin\"}'
    ```
@@ -130,7 +131,7 @@ Activate all three workflows.
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` | Clerk client-side authentication key | No |
 | `CLERK_SECRET_KEY` | `.env.local` | Clerk server-side API key | **Yes** |
 | `NEXT_PUBLIC_CONVEX_URL` | `.env.local` | Client connection URL to Convex WebSocket DB | No |
-| `NEXT_PUBLIC_CONVEX_SITE_URL` | `.env.local` | Convex HTTP Actions endpoint base URL | No |
+| `CONVEX_SITE_URL` | Docker `.env` / n8n | Convex HTTP Actions endpoint base URL | No |
 | `CLERK_JWT_ISSUER_DOMAIN` | Convex Env | Clerk domain issuer URL for verifying tokens | No |
 | `N8N_WEBHOOK_URL` | Convex Env | Target URL of n8n webhook receiving loan lifecycle events | No |
 | `N8N_WEBHOOK_SECRET` | Convex Env / n8n | Shared secret for signing & verifying outbound HMAC webhooks | **Yes** |
@@ -153,7 +154,9 @@ flowchart LR
 ### Architectural Guarantees:
 - **Convex is the single source of truth**: Authorization, role checks, and state transitions are strictly verified in backend functions; the frontend only adapts visual state.
 - **Strict Data Minimization**: Public catalog endpoints return only tool names and categories. Borrower and lender emails never enter client-side state.
-- **Idempotency & Resilience**: Automation dispatches are queued, retried with exponential backoff (5 attempts), and tracked in an append-only `automationEvents` table.
+- **Idempotency & Resilience**: Automation dispatches are retried with exponential backoff (up to 5 attempts) and tracked in an append-only `automationEvents` table. Missing webhook configuration or missing recipient emails are recorded explicitly as `failed` so nothing fails silently.
+
+See [docs/decisions.md](./docs/decisions.md) for architecture decision records and security trade-offs.
 
 ---
 
@@ -183,22 +186,23 @@ flowchart LR
 - **Constant-Time Verification**: n8n validates signatures using constant-time string comparison to prevent timing attacks.
 
 ### 2. n8n &rarr; Convex (Inbound Endpoints)
-- **Authentication**: Inbound requests to `/automation/overdue` and `/automation/reminder-result` must supply a valid `Authorization: Bearer <AUTOMATION_BEARER_TOKEN>` header.
-- **Safe Comparison**: Verified using `crypto.timingSafeEqual`.
+- **Authentication**: Inbound requests to `/automation/overdue` and `/automation/reminder-result` must supply a valid `Authorization: Bearer <AUTOMATION_API_KEY>` header.
+- **Safe Comparison**: Verified using a constant-time XOR comparison helper in `convex/http.ts` (chosen for compatibility with the default Convex runtime). In production, this should be upgraded to mutual HMAC-SHA256 signing with timestamp replay protection.
 
 ### 3. Idempotency & Delivery Semantics
-- **Deterministic Keys**: Overdue reminders generate deterministic keys formatted as `overdue_<loanId>_<YYYY-MM-DD>`.
-- **State Monotonicity**: Events recorded in `automationEvents` can transition from `queued` &rarr; `sent`, but can never be downgraded.
-- **At-Least-Once Delivery**: Automated retry logic guarantees delivery even across transient network interruptions.
+- **Deterministic Keys**: Notification events use `<loanId>:<event>`, and overdue reminders use `<loanId>:reminder:<YYYY-MM-DD>`.
+- **State Monotonicity**: Events recorded in `automationEvents` can transition from `retrying` / `failed` &rarr; `sent`, but a `sent` record is never downgraded.
+- **At-Least-Once Delivery**: Automated retry logic guarantees delivery across transient network interruptions while preventing duplicate writes.
 
 ---
 
 ## Security & Data Minimization
 
-- **Zero Client PII Leaks**: The frontend never receives lender or borrower email addresses. Counterparts are rendered solely by their public first name, handle, or avatar.
+- **Zero Client Email Leaks**: The frontend never receives lender or borrower email addresses. Counterparts are rendered solely by their display name.
 - **Public API Isolation**: Unauthenticated users calling `tools.publicList` receive only `_id`, `name`, and `category`. Descriptions, condition notes, and owner IDs are stripped before returning.
+- **HTTP Security Headers**: Baseline `nosniff`, `DENY`, `strict-origin-when-cross-origin`, and restrictive `Permissions-Policy` headers are configured in `next.config.ts`.
 - **Audit Logging**: All automated operations, webhook attempts, error traces, and status write-backs are persisted in `automationEvents`.
-- **Zero Secrets in Version Control**: All workflow templates in `n8n/workflows/` use variable references (`$vars`) with zero embedded passwords, tokens, or live URLs.
+- **Zero Secrets in Version Control**: All workflow templates in `n8n/workflows/` reference runtime env/vars (`$env` / `$vars`) and named credentials with zero embedded passwords, tokens, or live URLs.
 
 ---
 
@@ -211,17 +215,27 @@ Run the tests:
 pnpm test
 ```
 
-### Coverage (10/10 Invariants Verified):
-- **Test 1**: Signed-out `tools.publicList` returns only `_id`, `name`, and `category` (no PII, no owner IDs).
-- **Test 2**: Signed-out calls to protected queries/mutations throw `UNAUTHENTICATED`.
-- **Test 3**: User B cannot update or remove User A's tool (`FORBIDDEN`).
-- **Test 4**: User A cannot borrow their own tool (`CANNOT_BORROW_OWN`).
-- **Test 5**: User B cannot decide (approve/decline) User A's incoming loan request (`FORBIDDEN`).
-- **Test 6**: Date range overlaps on pending/approved loans trigger `OVERLAP_CONFLICT`.
-- **Test 7**: Non-admin users calling `admin.allLoans` or `admin.setTrusted` throw `FORBIDDEN`.
-- **Test 8**: Admins can remove any listing and toggle Trusted Lender status.
-- **Test 9**: Removing a tool transactionally cancels active and pending loans.
-- **Test 10**: Overdue loans can be confirmed returned by either the owner or an admin.
+### Coverage (16 Tests Across 2 Suites):
+
+**RBAC & Core Invariants ([`convex/rbac.test.ts`](./convex/rbac.test.ts) — 10 tests):**
+- Signed-out `tools.publicList` returns only `_id`, `name`, and `category` (no PII, no owner IDs).
+- Signed-out calls to protected queries/mutations throw `UNAUTHENTICATED`.
+- User B cannot update or remove User A's tool (`FORBIDDEN`).
+- User B cannot decide or mark returned on User A's loan (`FORBIDDEN`).
+- Non-admin users calling `admin.allLoans`, `admin.lenders`, or `admin.setTrusted` throw `FORBIDDEN`.
+- Admins can remove a tool and toggle Trusted Lender status.
+- Loan validation invariants (`OWN_TOOL`, past/inverted dates `BAD_DATES`, `TOO_LONG`, overlap `CONFLICT`).
+- Pending requests reserve dates and cancellation releases them.
+- Owner decline releases pending dates.
+- Double approval throws `BAD_STATE`.
+
+**Automation, Idempotency & Transactional Rules ([`convex/automation.test.ts`](./convex/automation.test.ts) — 6 tests):**
+- Admin tool removal transactionally cancels pending and approved loans; non-admin owner is blocked with `ON_LOAN`.
+- Admin can mark an overdue approved loan returned; unrelated user gets `FORBIDDEN`.
+- `automation.record` is idempotent and never downgrades `sent`.
+- `automation.overdueLoans` skips already-`sent` reminders and retries `failed` ones.
+- `automation.buildPayload` minimizes exported fields and surfaces missing recipient email explicitly.
+- HTTP endpoints enforce Bearer auth (`401`), validate inputs (`400`), and return `200 { ok: true, duplicate: true }` on retries.
 
 ### Production Readiness & Future Roadmap
 
@@ -236,7 +250,7 @@ To scale the current LendLoop app from this evaluation build to a compliance-rea
 * **Bidirectional Trust & Resiliency:** Replace static Bearer tokens with mutual HMAC-SHA256 signature verification plus timestamp anti-replay checks, backed by an `eventId` deduplication cache in n8n for network partition safety.
 
 3. **Production Messaging & Infrastructure**
-* **Transactional Email Infrastructure:** Replace Ethereal/test SMTP with AWS SES or Resend, fully configured with domain SPF, DKIM, DMARC, and built-in user notification preference management.
+* **Transactional Email Infrastructure:** Replace local Mailpit SMTP with AWS SES or Resend, fully configured with domain SPF, DKIM, DMARC, and built-in user notification preference management.
 
 4. **Compliance-Grade Auditability & Observability**
 * **Immutable Audit Trail:** Expand automation logs into an append-only audit ledger capturing administrative role changes, moderation actions, and administrative views (who, what, when).
