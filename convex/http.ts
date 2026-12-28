@@ -5,6 +5,8 @@ import type { Id } from "./_generated/dataModel";
 
 const http = httpRouter();
 
+// Pure-JS constant-time comparison for the default Convex runtime (no Node crypto).
+// Note: leaks length mismatch early; adequate for equal-length random bearer secrets.
 function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let d = 0;

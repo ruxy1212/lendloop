@@ -60,15 +60,20 @@ export const buildPayload = internalQuery({
     const toOwner = event === "request_created";
     const recipient = toOwner ? owner : borrower;
     const other = toOwner ? borrower : owner;
-    if (!recipient.email) return null;
+    if (!recipient.email) {
+      return { ok: false as const, reason: "missing_email" as const };
+    }
     return {
-      eventId: `${loanId}:${event}`, // deterministic = idempotent
-      event,
-      recipient: { name: recipient.name, email: recipient.email },
-      counterpartName: other.name,
-      toolName: tool.name,
-      startDate: loan.startDate,
-      endDate: loan.endDate,
+      ok: true as const,
+      payload: {
+        eventId: `${loanId}:${event}`, // deterministic = idempotent
+        event,
+        recipient: { name: recipient.name, email: recipient.email },
+        counterpartName: other.name,
+        toolName: tool.name,
+        startDate: loan.startDate,
+        endDate: loan.endDate,
+      },
     };
   },
 });
@@ -130,11 +135,23 @@ export const dispatch = internalAction({
     attempt: v.optional(v.number()),
   },
   handler: async (ctx, { loanId, event, attempt = 0 }): Promise<void> => {
-    const payload = await ctx.runQuery(internal.automation.buildPayload, {
+    const built = await ctx.runQuery(internal.automation.buildPayload, {
       loanId,
       event,
     });
-    if (!payload) return;
+    if (!built) return;
+    if (!built.ok) {
+      await ctx.runMutation(internal.automation.record, {
+        loanId,
+        kind: "request_notification",
+        idempotencyKey: `${loanId}:${event}`,
+        status: "failed",
+        attempts: attempt + 1,
+        detail: "Recipient email missing from auth identity",
+      });
+      return;
+    }
+    const payload = built.payload;
     if (
       await ctx.runQuery(internal.automation.alreadySent, {
         key: payload.eventId,
@@ -153,7 +170,7 @@ export const dispatch = internalAction({
         loanId,
         kind: "request_notification",
         idempotencyKey: payload.eventId,
-        status: "retrying",
+        status: "failed",
         attempts: attempt + 1,
         detail: "N8N_WEBHOOK_URL or N8N_WEBHOOK_SECRET not configured",
       });
