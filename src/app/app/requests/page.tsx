@@ -6,6 +6,8 @@ import { LoanRow } from "@/components/loan-row";
 import { AnimatePresence } from "motion/react";
 import { CardSkeleton } from "@/components/card-skeleton";
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 
 export default function MyRequestsPage() {
   const me = useQuery(api.users.me);
@@ -14,12 +16,10 @@ export default function MyRequestsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-line/60 pb-5">
-        <h1 className="font-display text-3xl text-ink">My requests</h1>
-        <p className="mt-1 text-xs text-mute sm:text-sm">
-          Tools you have requested or borrowed from neighbors
-        </p>
-      </div>
+      <PageHeader
+        title="My requests"
+        description="Tools you have requested or borrowed from neighbors"
+      />
 
       {/* Requests List */}
       {requests === undefined ? (
@@ -32,15 +32,15 @@ export default function MyRequestsPage() {
           {null}
         </CardSkeleton>
       ) : requests.length === 0 ? (
-        <div className="relative isolate flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-card/50 py-16 text-center backdrop-blur-md">
-          <p className="text-base font-medium text-ink">No requests made yet</p>
-          <p className="mt-1 text-sm text-mute">
-            Explore neighborhood tools and borrow what you need.
-          </p>
-          <Button href="/app" className="mt-5 hover:text-purple-500! border border-transparent hover:border-white">
-            Explore tools →
-          </Button>
-        </div>
+        <EmptyState
+          title="No requests made yet"
+          description="Explore neighborhood tools and borrow what you need."
+          action={
+            <Button href="/app" className="border border-transparent">
+              Explore tools →
+            </Button>
+          }
+        />
       ) : (
         <ul className="space-y-3">
           <AnimatePresence mode="popLayout">

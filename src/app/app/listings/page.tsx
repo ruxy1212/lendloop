@@ -6,12 +6,14 @@ import { api } from "@/convex/_generated/api";
 import { CATEGORIES, CONDITIONS, type Category, type Condition } from "@/convex/constants";
 import { Sheet } from "@/components/sheet";
 import { toast } from "sonner";
-import { toastError } from "@/lib/utils";
+import { toastError, fmtCategory } from "@/lib/utils";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { motion, AnimatePresence } from "motion/react";
 import { spring } from "@/lib/motion";
 import { CardSkeleton } from "@/components/card-skeleton";
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 
 type ToolDoc = Doc<"tools">;
 
@@ -124,23 +126,20 @@ export default function MyListingsPage() {
   return (
     <div className="space-y-6">
       {/* Page Title & Add Button */}
-      <div className="flex items-center justify-between border-b border-line/60 pb-5">
-        <div>
-          <h1 className="font-display text-3xl text-ink">My listings</h1>
-          <p className="mt-1 text-xs text-mute sm:text-sm">
-            Tools you are sharing with neighbors
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={openCreate}
-          className="sm:text-sm hover:text-purple-500! border border-transparent hover:border-white"
-        >
-          + New listing
-        </Button>
-      </div>
+      <PageHeader
+        title="My listings"
+        description="Tools you are sharing with neighbors"
+        action={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={openCreate}
+            className="sm:text-sm border border-transparent"
+          >
+            + New listing
+          </Button>
+        }
+      />
 
       {/* Tools List */}
       {tools === undefined ? (
@@ -153,19 +152,19 @@ export default function MyListingsPage() {
           {null}
         </CardSkeleton>
       ) : tools.length === 0 ? (
-        <div className="relative isolate flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-card/50 py-16 text-center backdrop-blur-md">
-          <p className="text-base font-medium text-ink">You have no listings yet</p>
-          <p className="mt-1 text-sm text-mute">
-            Add tools you own to start lending to your community.
-          </p>
-          <Button
-            variant="primary"
-            onClick={openCreate}
-            className="mt-5 hover:text-purple-500! border border-transparent hover:border-white"
-          >
-            List a tool
-          </Button>
-        </div>
+        <EmptyState
+          title="You have no listings yet"
+          description="Add tools you own to start lending to your community."
+          action={
+            <Button
+              variant="primary"
+              onClick={openCreate}
+              className="border border-transparent"
+            >
+              List a tool
+            </Button>
+          }
+        />
       ) : (
         <ul className="space-y-3">
           <AnimatePresence mode="popLayout">
@@ -182,7 +181,7 @@ export default function MyListingsPage() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-medium text-mute capitalize">
-                      {t.category.replace("-", " ")}
+                      {fmtCategory(t.category)}
                     </span>
                     <span className="text-xs text-mute capitalize">
                       {t.condition}
@@ -261,7 +260,7 @@ export default function MyListingsPage() {
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat.replace("-", " ")}
+                    {fmtCategory(cat)}
                   </option>
                 ))}
               </select>
@@ -280,7 +279,7 @@ export default function MyListingsPage() {
               >
                 {CONDITIONS.map((cond) => (
                   <option key={cond} value={cond}>
-                    {cond.replace("-", " ")}
+                    {fmtCategory(cond)}
                   </option>
                 ))}
               </select>
@@ -312,7 +311,7 @@ export default function MyListingsPage() {
               variant="primary"
               size="lg"
               disabled={busy}
-              className="w-full hover:text-purple-500! border border-transparent hover:border-white"
+              className="w-full border border-transparent"
             >
               {busy
                 ? "Saving…"

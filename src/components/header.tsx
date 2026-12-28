@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import { SignInButton, UserButton } from "@clerk/nextjs";
 import { Authenticated, Unauthenticated } from "convex/react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/button";
+import { Logo } from "@/components/logo";
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -32,18 +31,7 @@ export function Header() {
       )}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="group flex items-center gap-2.5 outline-none">
-          <Image
-            src="/logo.png"
-            alt="LendLoop logo"
-            width={36}
-            height={36}
-            className="object-contain transition-transform duration-200 group-hover:scale-105"
-          />
-          <span className="font-display text-2xl font-normal tracking-tight text-ink">
-            LendLoop
-          </span>
-        </Link>
+        <Logo />
 
         <div className="flex items-center gap-3">
           <Unauthenticated>

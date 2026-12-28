@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import type { Id } from "@/convex/_generated/dataModel";
 import { CardSkeleton } from "@/components/card-skeleton";
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 
 type AdminTab = "loans" | "lenders";
 
@@ -76,39 +78,35 @@ export default function AdminPage() {
   return (
     <div className="space-y-6">
       {/* Admin Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-line/60 pb-5 gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-display text-3xl text-ink">Admin console</h1>
-            <span className="rounded-full bg-ember/15 px-2.5 py-0.5 text-xs font-semibold text-ember">
-              Moderator
-            </span>
+      <PageHeader
+        title="Admin console"
+        description="Neighborhood activity oversight and member moderation"
+        badge={
+          <span className="rounded-full bg-ember/15 px-2.5 py-0.5 text-xs font-semibold text-ember">
+            Moderator
+          </span>
+        }
+        action={
+          <div className="inline-flex rounded-2xl border border-white/10 bg-card/60 p-1 shadow-xs backdrop-blur-md">
+            <Button
+              variant={activeTab === "loans" ? "primary" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("loans")}
+              className="sm:text-sm"
+            >
+              All loans {allLoans ? `(${allLoans.length})` : ""}
+            </Button>
+            <Button
+              variant={activeTab === "lenders" ? "primary" : "ghost"}
+              size="sm"
+              onClick={() => setActiveTab("lenders")}
+              className="sm:text-sm"
+            >
+              Lenders directory {lenders ? `(${lenders.length})` : ""}
+            </Button>
           </div>
-          <p className="mt-1 text-xs text-mute sm:text-sm">
-            Neighborhood activity oversight and member moderation
-          </p>
-        </div>
-
-        {/* Tab Switcher */}
-        <div className="inline-flex rounded-2xl border border-white/10 bg-card/60 p-1 shadow-xs backdrop-blur-md">
-          <Button
-            variant={activeTab === "loans" ? "primary" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("loans")}
-            className="sm:text-sm"
-          >
-            All loans {allLoans ? `(${allLoans.length})` : ""}
-          </Button>
-          <Button
-            variant={activeTab === "lenders" ? "primary" : "ghost"}
-            size="sm"
-            onClick={() => setActiveTab("lenders")}
-            className="sm:text-sm"
-          >
-            Lenders directory {lenders ? `(${lenders.length})` : ""}
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Tab 1: All Loans */}
       {activeTab === "loans" && (
@@ -118,9 +116,10 @@ export default function AdminPage() {
               {null}
             </CardSkeleton>
           ) : allLoans.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-card/50 py-12 text-center backdrop-blur-md">
-              <p className="text-sm font-medium text-mute">No loans recorded in the neighborhood yet.</p>
-            </div>
+            <EmptyState
+              compact
+              title="No loans recorded in the neighborhood yet."
+            />
           ) : (
             <ul className="space-y-3">
               <AnimatePresence mode="popLayout">
@@ -172,9 +171,7 @@ export default function AdminPage() {
               {null}
             </CardSkeleton>
           ) : lenders.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-card/50 py-12 text-center backdrop-blur-md">
-              <p className="text-sm font-medium text-mute">No members registered yet.</p>
-            </div>
+            <EmptyState compact title="No members registered yet." />
           ) : (
             <ul className="space-y-3">
               <AnimatePresence mode="popLayout">
@@ -212,13 +209,11 @@ export default function AdminPage() {
                         aria-checked={u.trustedLender}
                         disabled={togglingId === u._id}
                         onClick={() => handleToggleTrusted(u._id, !u.trustedLender)}
-                        style={{
-                          backgroundColor: u.trustedLender ? "#05c2ff" : "rgba(255, 255, 255, 0.14)",
-                          borderColor: u.trustedLender ? "#05c2ff" : "rgba(255, 255, 255, 0.22)",
-                        }}
                         className={cn(
-                          "relative h-8 w-14 shrink-0 justify-start rounded-full! border p-1 transition-colors duration-200",
-                          "hover:bg-(--switch-bg)! focus-visible:ring-2 focus-visible:ring-[#05c2ff]/60",
+                          "relative h-8 w-14 shrink-0 justify-start rounded-full! border p-1 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-moss/60",
+                          u.trustedLender
+                            ? "border-moss bg-moss hover:bg-moss"
+                            : "border-white/22 bg-white/14 hover:bg-white/20",
                           togglingId === u._id && "opacity-50"
                         )}
                       >
@@ -226,10 +221,7 @@ export default function AdminPage() {
                           initial={false}
                           animate={{ x: u.trustedLender ? 24 : 0 }}
                           transition={spring}
-                          style={{
-                            backgroundColor: "#fbfafe",
-                          }}
-                          className="block size-6 rounded-full shadow-sm"
+                          className="block size-6 rounded-full bg-ink shadow-sm"
                         />
                       </Button>
                     </div>

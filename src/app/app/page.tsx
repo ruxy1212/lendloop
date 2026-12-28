@@ -7,10 +7,11 @@ import { CategoryFilter } from "@/components/category-filter";
 import { ToolGrid } from "@/components/tool-grid";
 import { RequestSheet, type ExploreTool } from "@/components/request-sheet";
 import { toast } from "sonner";
-import { toastError } from "@/lib/utils";
+import { toastError, fmtCategory } from "@/lib/utils";
 import type { Id } from "@/convex/_generated/dataModel";
 import { CardSkeleton } from "@/components/card-skeleton";
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
 
 export default function AppExplorePage() {
   const [search, setSearch] = useState("");
@@ -95,12 +96,10 @@ export default function AppExplorePage() {
           {null}
         </CardSkeleton>
       ) : filteredTools.length === 0 ? (
-        <div className="relative isolate flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-card/50 py-16 text-center backdrop-blur-md">
-          <p className="text-base font-medium text-ink">No tools match your criteria</p>
-          <p className="mt-1 text-sm text-mute">
-            Try adjusting your search terms or selecting another category.
-          </p>
-        </div>
+        <EmptyState
+          title="No tools match your criteria"
+          description="Try adjusting your search terms or selecting another category."
+        />
       ) : (
         <ToolGrid
           items={filteredTools}
@@ -114,7 +113,7 @@ export default function AppExplorePage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-medium text-mute capitalize">
-                      {t.category.replace("-", " ")}
+                      {fmtCategory(t.category)}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 text-xs font-medium ${

@@ -7,6 +7,8 @@ import { LoanRow } from "@/components/loan-row";
 import { AnimatePresence } from "motion/react";
 import { CardSkeleton } from "@/components/card-skeleton";
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 
 export default function IncomingRequestsPage() {
   const me = useQuery(api.users.me);
@@ -22,12 +24,10 @@ export default function IncomingRequestsPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="border-b border-line/60 pb-5">
-        <h1 className="font-display text-3xl text-ink">Incoming requests</h1>
-        <p className="mt-1 text-xs text-mute sm:text-sm">
-          Borrowing requests and active loans for your listed tools
-        </p>
-      </div>
+      <PageHeader
+        title="Incoming requests"
+        description="Borrowing requests and active loans for your listed tools"
+      />
 
       {incoming === undefined ? (
         <CardSkeleton
@@ -39,18 +39,15 @@ export default function IncomingRequestsPage() {
           {null}
         </CardSkeleton>
       ) : incoming.length === 0 ? (
-        <div className="relative isolate flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-card/50 py-16 text-center backdrop-blur-md">
-          <p className="text-base font-medium text-ink">
-            No incoming requests yet
-          </p>
-          <p className="mt-1 text-sm text-mute">
-            When neighbors request to borrow your tools, you can review and
-            approve them here.
-          </p>
-          <Button href="/app/listings" className="mt-5 hover:text-purple-500! border border-transparent hover:border-white">
-            Manage your listings →
-          </Button>
-        </div>
+        <EmptyState
+          title="No incoming requests yet"
+          description="When neighbors request to borrow your tools, you can review and approve them here."
+          action={
+            <Button href="/app/listings" className="border border-transparent">
+              Manage your listings →
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-8">
           {/* Pending Action Needed */}

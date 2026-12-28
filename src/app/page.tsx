@@ -11,27 +11,29 @@ import { CategoryFilter } from "@/components/category-filter";
 import { ToolGrid } from "@/components/tool-grid";
 import { CardSkeleton } from "@/components/card-skeleton";
 import { Button } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
+import { fmtCategory } from "@/lib/utils";
 
-function EmptyState() {
+function CatalogEmptyState() {
   return (
-    <div className="relative isolate flex flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-card/50 py-16 text-center backdrop-blur-md">
-      <p className="text-base font-medium text-ink">No tools listed yet</p>
-      <p className="mt-1 text-sm text-mute">
-        Be the first neighbor to share what you have.
-      </p>
-      <div className="mt-5">
-        <Unauthenticated>
-          <SignInButton mode="modal">
-            <Button variant="ink">Sign in to list a tool</Button>
-          </SignInButton>
-        </Unauthenticated>
-        <Authenticated>
-          <Button href="/app/listings" variant="ink">
-            List a tool →
-          </Button>
-        </Authenticated>
-      </div>
-    </div>
+    <EmptyState
+      title="No tools listed yet"
+      description="Be the first neighbor to share what you have."
+      action={
+        <>
+          <Unauthenticated>
+            <SignInButton mode="modal">
+              <Button variant="ink">Sign in to list a tool</Button>
+            </SignInButton>
+          </Unauthenticated>
+          <Authenticated>
+            <Button href="/app/listings" variant="ink">
+              List a tool →
+            </Button>
+          </Authenticated>
+        </>
+      }
+    />
   );
 }
 
@@ -80,7 +82,7 @@ export default function HomePage() {
             {null}
           </CardSkeleton>
         ) : filteredTools.length === 0 ? (
-          <EmptyState />
+          <CatalogEmptyState />
         ) : (
           <ToolGrid
             items={filteredTools}
@@ -88,7 +90,7 @@ export default function HomePage() {
               <div className="flex h-36 w-full flex-col justify-between rounded-2xl border border-card-border bg-card/60 p-5 backdrop-blur-md transition duration-200 hover:-translate-y-1 hover:border-card-border-hover hover:shadow-[0_18px_45px_rgba(5,194,255,0.10)]">
                 <div className="flex items-center justify-between">
                   <span className="rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-medium text-mute capitalize">
-                    {t.category.replace("-", " ")}
+                    {fmtCategory(t.category)}
                   </span>
                   <span className="flex items-center gap-1.5 text-xs text-moss font-medium">
                     <span className="size-1.5 rounded-full bg-moss" />

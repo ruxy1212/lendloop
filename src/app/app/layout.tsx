@@ -10,6 +10,7 @@ import { api } from "@/convex/_generated/api";
 import { useStoreUser } from "@/lib/use-store-user";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/logo";
 
 export default function AppLayout({
   children,
@@ -75,21 +76,7 @@ export default function AppLayout({
         {/* Sticky App Header */}
         <header className="sticky top-0 z-30 -mx-4 border-b border-white/8 bg-paper/75 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div className="flex h-16 items-center justify-between">
-            <Link
-              href="/"
-              className="group flex items-center gap-2.5 outline-none cursor-pointer"
-            >
-              <Image
-                src="/logo.png"
-                alt="LendLoop logo"
-                width={36}
-                height={36}
-                className="object-contain transition-transform duration-200 group-hover:scale-105"
-              />
-              <span className="font-display text-2xl font-normal tracking-tight text-ink">
-                LendLoop
-              </span>
-            </Link>
+            <Logo />
             <UserButton />
           </div>
 
