@@ -4,6 +4,9 @@ import { toast } from "sonner";
 
 export const cn = (...inputs: ClassValue[]): string => clsx(inputs);
 
+export const fmtCategory = (category: string): string =>
+  category.replaceAll("-", " ");
+
 export const fmtRange = (s: string, e: string): string =>
   `${format(parseISO(s), "MMM d")} – ${format(parseISO(e), "MMM d")}`;
 
