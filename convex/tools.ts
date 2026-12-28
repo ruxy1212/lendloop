@@ -3,7 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { categoryV, conditionV } from "./constants";
 import { assertOwner, requireUser } from "./lib/auth";
 import { isOnLoan } from "./lib/loans";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 const fields = {
   name: v.string(),
@@ -42,9 +42,20 @@ export const board = query({
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     const tools = await ctx.db.query("tools").order("desc").take(200);
+    const ownerIds = [...new Set(tools.map((t) => t.ownerId))];
+    const ownerEntries = await Promise.all(
+      ownerIds.map(
+        async (id): Promise<[Id<"users">, Doc<"users"> | null]> => [
+          id,
+          await ctx.db.get(id),
+        ]
+      )
+    );
+    const ownersById = new Map<Id<"users">, Doc<"users"> | null>(ownerEntries);
+
     return Promise.all(
       tools.map(async (t) => {
-        const owner = await ctx.db.get(t.ownerId);
+        const owner = ownersById.get(t.ownerId) ?? null;
         const onLoan = await isOnLoan(ctx, t._id);
         const pendingRequest = await ctx.db
           .query("loans")
@@ -124,7 +135,7 @@ export const remove = mutation({
     const loans = await ctx.db
       .query("loans")
       .withIndex("by_tool_status", (q) => q.eq("toolId", toolId))
-      .collect();
+      .take(500);
 
     if (!isAdmin && loans.some((l) => l.status === "approved")) {
       throw new ConvexError({ code: "ON_LOAN" });

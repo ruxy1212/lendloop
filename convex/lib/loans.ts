@@ -65,7 +65,7 @@ export async function isOnLoan(
     .withIndex("by_tool_status", (q) =>
       q.eq("toolId", toolId).eq("status", "approved")
     )
-    .collect();
+    .take(500);
 
   return approved.some((l) => l.startDate <= today);
 }

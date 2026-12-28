@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
 
@@ -7,17 +8,42 @@ export const allLoans = query({
   handler: async (ctx) => {
     await requireAdmin(ctx);
     const loans = await ctx.db.query("loans").order("desc").take(200);
-    return Promise.all(
-      loans.map(async (l) => ({
-        _id: l._id,
-        status: l.status,
-        startDate: l.startDate,
-        endDate: l.endDate,
-        toolName: (await ctx.db.get(l.toolId))?.name ?? "Removed tool",
-        owner: (await ctx.db.get(l.ownerId))?.name ?? "?",
-        borrower: (await ctx.db.get(l.borrowerId))?.name ?? "?",
-      }))
-    );
+    const toolIds = [...new Set(loans.map((l) => l.toolId))];
+    const userIds = [
+      ...new Set(loans.flatMap((l) => [l.ownerId, l.borrowerId])),
+    ];
+
+    const [toolEntries, userEntries] = await Promise.all([
+      Promise.all(
+        toolIds.map(
+          async (id): Promise<[Id<"tools">, Doc<"tools"> | null]> => [
+            id,
+            await ctx.db.get(id),
+          ]
+        )
+      ),
+      Promise.all(
+        userIds.map(
+          async (id): Promise<[Id<"users">, Doc<"users"> | null]> => [
+            id,
+            await ctx.db.get(id),
+          ]
+        )
+      ),
+    ]);
+
+    const toolsById = new Map<Id<"tools">, Doc<"tools"> | null>(toolEntries);
+    const usersById = new Map<Id<"users">, Doc<"users"> | null>(userEntries);
+
+    return loans.map((l) => ({
+      _id: l._id,
+      status: l.status,
+      startDate: l.startDate,
+      endDate: l.endDate,
+      toolName: toolsById.get(l.toolId)?.name ?? "Removed tool",
+      owner: usersById.get(l.ownerId)?.name ?? "?",
+      borrower: usersById.get(l.borrowerId)?.name ?? "?",
+    }));
   },
 });
 
