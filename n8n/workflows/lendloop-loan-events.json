@@ -81,11 +81,9 @@
       "typeVersion": 2.1,
       "position": [1120, 200],
       "id": "11111111-0000-0000-0000-000000000006",
-      "options": {
-        "retryOnFail": true,
-        "maxTries": 3,
-        "waitBetweenTries": 5000
-      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "smtp": {
           "id": "1",
@@ -173,7 +171,6 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "errorWorkflow": "33333333-0000-0000-0000-000000000001"
+    "executionOrder": "v1"
   }
 }

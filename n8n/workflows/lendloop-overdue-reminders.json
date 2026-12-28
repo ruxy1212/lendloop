@@ -32,17 +32,16 @@
             }
           ]
         },
-        "options": {
-          "retryOnFail": true,
-          "maxTries": 3,
-          "waitBetweenTries": 5000
-        }
+        "options": {}
       },
       "name": "Fetch overdue",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [460, 300],
       "id": "22222222-0000-0000-0000-000000000002",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "2",
@@ -90,18 +89,17 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"loanId\": \"{{ $('Split Out').item.json.loanId }}\",\n  \"idempotencyKey\": \"{{ $('Split Out').item.json.reminderKey }}\",\n  \"status\": \"sent\"\n}",
-        "options": {
-          "retryOnFail": true,
-          "maxTries": 3,
-          "waitBetweenTries": 5000
-        }
+        "jsonBody": "={{ JSON.stringify({ loanId: $('Split Out').item.json.loanId, idempotencyKey: $('Split Out').item.json.reminderKey, status: 'sent' }) }}",
+        "options": {}
       },
       "name": "Write back: sent",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [1140, 200],
       "id": "22222222-0000-0000-0000-000000000005",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "2",
@@ -117,13 +115,16 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"loanId\": \"{{ $('Split Out').item.json.loanId }}\",\n  \"idempotencyKey\": \"{{ $('Split Out').item.json.reminderKey }}\",\n  \"status\": \"failed\",\n  \"detail\": \"{{ String($json.error ?? 'send failed').slice(0, 150) }}\"\n}"
+        "jsonBody": "={{ JSON.stringify({ loanId: $('Split Out').item.json.loanId, idempotencyKey: $('Split Out').item.json.reminderKey, status: 'failed', detail: String($json.error ?? 'send failed').slice(0, 150) }) }}"
       },
       "name": "Write back: failed",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [1140, 420],
       "id": "22222222-0000-0000-0000-000000000006",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "2",
@@ -207,7 +208,6 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "errorWorkflow": "33333333-0000-0000-0000-000000000001"
+    "executionOrder": "v1"
   }
 }
